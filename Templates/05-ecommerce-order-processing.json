@@ -1,0 +1,89 @@
+{
+  "name": "E-commerce Order Processing Pipeline",
+  "description": "Automatizare completă pentru procesarea comenzilor online",
+  "flow": [
+    {
+      "id": 1,
+      "module": "shopify",
+      "type": "Shopify: Watch Orders",
+      "parameters": {
+        "status": "any",
+        "limit": 10
+      }
+    },
+    {
+      "id": 2,
+      "module": "filter",
+      "type": "Filter",
+      "parameters": {
+        "condition": "{{1.financial_status}} = 'paid'"
+      },
+      "connections": [1]
+    },
+    {
+      "id": 3,
+      "module": "google-sheets",
+      "type": "Google Sheets: Add a Row",
+      "parameters": {
+        "spreadsheet_id": "Orders Database",
+        "values": {
+          "order_id": "{{2.id}}",
+          "customer": "{{2.customer.name}}",
+          "total": "{{2.total_price}}",
+          "date": "{{2.created_at}}"
+        }
+      },
+      "connections": [2]
+    },
+    {
+      "id": 4,
+      "module": "email",
+      "type": "Email: Send an Email",
+      "parameters": {
+        "to": "{{2.customer.email}}",
+        "subject": "Comanda ta #{{2.order_number}} a fost confirmată",
+        "body": "template_confirmation.html"
+      },
+      "connections": [2]
+    },
+    {
+      "id": 5,
+      "module": "http",
+      "type": "HTTP: Make a Request",
+      "parameters": {
+        "url": "https://shipping-api.example.com/create",
+        "method": "POST",
+        "body": {
+          "order_id": "{{2.id}}",
+          "address": "{{2.shipping_address}}",
+          "items": "{{2.line_items}}"
+        }
+      },
+      "connections": [2]
+    },
+    {
+      "id": 6,
+      "module": "slack",
+      "type": "Slack: Send a Message",
+      "parameters": {
+        "channel": "#orders",
+        "text": "🛍️ Comandă nouă #{{2.order_number}}\n💰 Total: {{2.total_price}} {{2.currency}}\n👤 Client: {{2.customer.name}}"
+      },
+      "connections": [5]
+    }
+  ],
+  "use_cases": [
+    "Procesare automată comenzi",
+    "Notificări echipă sales",
+    "Integrare sistem shipping",
+    "Tracking comenzi"
+  ],
+  "difficulty": "Avansat",
+  "requirements": [
+    "Shopify store",
+    "Email service (Gmail/SendGrid)",
+    "Shipping API",
+    "Slack workspace"
+  ]
+}
+

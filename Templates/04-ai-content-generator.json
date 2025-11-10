@@ -1,0 +1,77 @@
+{
+  "name": "AI-Powered Content Generator",
+  "description": "Folosește OpenAI pentru a genera și publica conținut automat",
+  "flow": [
+    {
+      "id": 1,
+      "module": "schedule",
+      "type": "Schedule: Every Day",
+      "parameters": {
+        "time": "09:00"
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-sheets",
+      "type": "Google Sheets: Search Rows",
+      "parameters": {
+        "spreadsheet_id": "ID-ul tău",
+        "filter": "status = 'pending'",
+        "limit": 1
+      },
+      "connections": [1]
+    },
+    {
+      "id": 3,
+      "module": "openai",
+      "type": "OpenAI: Create a Completion",
+      "parameters": {
+        "model": "gpt-4",
+        "prompt": "Scrie un articol despre: {{2.topic}}\n\nCuvinte cheie: {{2.keywords}}",
+        "max_tokens": 1000,
+        "temperature": 0.7
+      },
+      "connections": [2]
+    },
+    {
+      "id": 4,
+      "module": "wordpress",
+      "type": "WordPress: Create a Post",
+      "parameters": {
+        "title": "{{2.title}}",
+        "content": "{{3.text}}",
+        "status": "draft",
+        "categories": ["{{2.category}}"]
+      },
+      "connections": [3]
+    },
+    {
+      "id": 5,
+      "module": "google-sheets",
+      "type": "Google Sheets: Update a Row",
+      "parameters": {
+        "spreadsheet_id": "ID-ul tău",
+        "row_id": "{{2.row_number}}",
+        "values": {
+          "status": "published",
+          "post_url": "{{4.url}}",
+          "publish_date": "{{now}}"
+        }
+      },
+      "connections": [4]
+    }
+  ],
+  "use_cases": [
+    "Content marketing automation",
+    "Blog posting scheduler",
+    "Social media content",
+    "Newsletter generation"
+  ],
+  "difficulty": "Avansat",
+  "requirements": [
+    "OpenAI API key",
+    "WordPress site cu API access",
+    "Google Sheets cu lista de topicuri"
+  ]
+}
+

@@ -1,0 +1,132 @@
+{
+  "name": "Multi-Platform Social Media Scheduler",
+  "description": "Publică conținut pe multiple platforme social media dintr-o singură sursă",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets",
+      "type": "Google Sheets: Watch Rows",
+      "parameters": {
+        "spreadsheet_id": "Content Calendar",
+        "sheet_name": "Schedule",
+        "filter": "scheduled_time <= NOW() AND status = 'pending'"
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-drive",
+      "type": "Google Drive: Download a File",
+      "parameters": {
+        "file_id": "{{1.image_url}}"
+      },
+      "connections": [1]
+    },
+    {
+      "id": 3,
+      "module": "router",
+      "type": "Router",
+      "connections": [2],
+      "routes": [
+        {
+          "id": "facebook",
+          "name": "Facebook",
+          "filter": "{{1.facebook}} = true"
+        },
+        {
+          "id": "twitter",
+          "name": "Twitter/X",
+          "filter": "{{1.twitter}} = true"
+        },
+        {
+          "id": "linkedin",
+          "name": "LinkedIn",
+          "filter": "{{1.linkedin}} = true"
+        },
+        {
+          "id": "instagram",
+          "name": "Instagram",
+          "filter": "{{1.instagram}} = true"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "module": "facebook",
+      "type": "Facebook: Create a Post",
+      "parameters": {
+        "page_id": "Your Page",
+        "message": "{{1.content}}",
+        "image": "{{2.data}}"
+      },
+      "connections": [3],
+      "route": "facebook"
+    },
+    {
+      "id": 5,
+      "module": "twitter",
+      "type": "Twitter: Create a Tweet",
+      "parameters": {
+        "text": "{{1.content}}",
+        "media": "{{2.data}}"
+      },
+      "connections": [3],
+      "route": "twitter"
+    },
+    {
+      "id": 6,
+      "module": "linkedin",
+      "type": "LinkedIn: Create a Post",
+      "parameters": {
+        "text": "{{1.content}}",
+        "image": "{{2.data}}"
+      },
+      "connections": [3],
+      "route": "linkedin"
+    },
+    {
+      "id": 7,
+      "module": "instagram",
+      "type": "Instagram: Create a Post",
+      "parameters": {
+        "caption": "{{1.content}}",
+        "image": "{{2.data}}"
+      },
+      "connections": [3],
+      "route": "instagram"
+    },
+    {
+      "id": 8,
+      "module": "aggregator",
+      "type": "Aggregator",
+      "connections": [4, 5, 6, 7]
+    },
+    {
+      "id": 9,
+      "module": "google-sheets",
+      "type": "Google Sheets: Update a Row",
+      "parameters": {
+        "spreadsheet_id": "Content Calendar",
+        "row_id": "{{1.row_number}}",
+        "values": {
+          "status": "published",
+          "published_at": "{{now}}",
+          "results": "{{8.results}}"
+        }
+      },
+      "connections": [8]
+    }
+  ],
+  "use_cases": [
+    "Social media management",
+    "Content distribution",
+    "Brand consistency",
+    "Time-saving automation"
+  ],
+  "difficulty": "Avansat",
+  "requirements": [
+    "Google Sheets cu calendar de conținut",
+    "Conturi conectate: Facebook, Twitter, LinkedIn, Instagram",
+    "Google Drive pentru imagini"
+  ]
+}
+

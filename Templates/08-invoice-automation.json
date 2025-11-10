@@ -1,0 +1,130 @@
+{
+  "name": "Invoice Processing & Automation",
+  "description": "Automatizează crearea, trimiterea și tracking-ul facturilor",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets",
+      "type": "Google Sheets: Watch Rows",
+      "parameters": {
+        "spreadsheet_id": "Invoices Database",
+        "sheet_name": "Pending",
+        "filter": "status = 'ready_to_send'"
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-docs",
+      "type": "Google Docs: Create from Template",
+      "parameters": {
+        "template_id": "Invoice Template ID",
+        "replacements": {
+          "{{INVOICE_NUMBER}}": "{{1.invoice_number}}",
+          "{{CLIENT_NAME}}": "{{1.client_name}}",
+          "{{DATE}}": "{{formatDate(now; 'DD/MM/YYYY')}}",
+          "{{AMOUNT}}": "{{1.total_amount}}",
+          "{{ITEMS}}": "{{1.items_list}}"
+        }
+      },
+      "connections": [1]
+    },
+    {
+      "id": 3,
+      "module": "google-drive",
+      "type": "Google Drive: Export a File",
+      "parameters": {
+        "file_id": "{{2.id}}",
+        "format": "PDF"
+      },
+      "connections": [2]
+    },
+    {
+      "id": 4,
+      "module": "email",
+      "type": "Email: Send an Email",
+      "parameters": {
+        "to": "{{1.client_email}}",
+        "subject": "Factura #{{1.invoice_number}} - {{1.client_name}}",
+        "body": "Bună ziua,\n\nVă transmitem factura #{{1.invoice_number}} în valoare de {{1.total_amount}} RON.\n\nVă rugăm să efectuați plata până la data de {{1.due_date}}.\n\nMultumim!",
+        "attachments": ["{{3.data}}"]
+      },
+      "connections": [3]
+    },
+    {
+      "id": 5,
+      "module": "google-sheets",
+      "type": "Google Sheets: Update a Row",
+      "parameters": {
+        "spreadsheet_id": "Invoices Database",
+        "row_id": "{{1.row_number}}",
+        "values": {
+          "status": "sent",
+          "sent_date": "{{now}}",
+          "pdf_url": "{{3.url}}"
+        }
+      },
+      "connections": [4]
+    },
+    {
+      "id": 6,
+      "module": "schedule",
+      "type": "Schedule: Custom Schedule",
+      "parameters": {
+        "cron": "0 9 * * *"
+      },
+      "note": "Verifică zilnic facturile neachitate"
+    },
+    {
+      "id": 7,
+      "module": "google-sheets",
+      "type": "Google Sheets: Search Rows",
+      "parameters": {
+        "spreadsheet_id": "Invoices Database",
+        "filter": "status = 'sent' AND due_date < TODAY()",
+        "limit": 100
+      },
+      "connections": [6]
+    },
+    {
+      "id": 8,
+      "module": "iterator",
+      "type": "Iterator",
+      "connections": [7]
+    },
+    {
+      "id": 9,
+      "module": "email",
+      "type": "Email: Send an Email",
+      "parameters": {
+        "to": "{{8.client_email}}",
+        "subject": "Reminder: Factura #{{8.invoice_number}} restantă",
+        "body": "Bună ziua,\n\nDorim să vă reamintim că factura #{{8.invoice_number}} în valoare de {{8.total_amount}} RON a depășit termenul de plată ({{8.due_date}}).\n\nVă rugăm să regularizați situația cât mai curând posibil.\n\nMultumim pentru înțelegere!"
+      },
+      "connections": [8]
+    },
+    {
+      "id": 10,
+      "module": "slack",
+      "type": "Slack: Send a Message",
+      "parameters": {
+        "channel": "#accounting",
+        "text": "⚠️ Reminder trimis pentru factura #{{8.invoice_number}} - {{8.client_name}} ({{8.total_amount}} RON)"
+      },
+      "connections": [9]
+    }
+  ],
+  "use_cases": [
+    "Facturare automată",
+    "Reminder-uri plăți",
+    "Tracking facturi",
+    "Raportare financiară"
+  ],
+  "difficulty": "Intermediar",
+  "requirements": [
+    "Google Sheets cu baza de date facturi",
+    "Google Docs template pentru facturi",
+    "Email service",
+    "Slack (optional)"
+  ]
+}
+

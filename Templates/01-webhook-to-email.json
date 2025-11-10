@@ -1,0 +1,33 @@
+{
+  "name": "Webhook to Email Notification",
+  "description": "Primește date prin webhook și trimite notificare prin email",
+  "flow": [
+    {
+      "id": 1,
+      "module": "webhook",
+      "type": "Webhooks: Custom Webhook",
+      "parameters": {
+        "hook_name": "Webhook Personalizat",
+        "data_structure": "Automatică"
+      }
+    },
+    {
+      "id": 2,
+      "module": "email",
+      "type": "Email: Send an Email",
+      "parameters": {
+        "to": "{{1.email}}",
+        "subject": "Notificare nouă",
+        "body": "Ai primit o notificare: {{1.message}}"
+      },
+      "connections": [1]
+    }
+  ],
+  "use_cases": [
+    "Notificări formular website",
+    "Alerte sistem",
+    "Confirmări comenzi"
+  ],
+  "difficulty": "Începător"
+}
+

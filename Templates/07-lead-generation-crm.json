@@ -1,0 +1,146 @@
+{
+  "name": "Lead Generation & CRM Integration",
+  "description": "Capturează lead-uri din multiple surse și le adaugă în CRM cu scoring automat",
+  "flow": [
+    {
+      "id": 1,
+      "module": "webhook",
+      "type": "Webhooks: Custom Webhook",
+      "parameters": {
+        "hook_name": "Lead Capture"
+      }
+    },
+    {
+      "id": 2,
+      "module": "data-store",
+      "type": "Data Store: Search Records",
+      "parameters": {
+        "data_store": "Leads Database",
+        "filter": "email = {{1.email}}"
+      },
+      "connections": [1]
+    },
+    {
+      "id": 3,
+      "module": "router",
+      "type": "Router",
+      "connections": [2],
+      "routes": [
+        {
+          "id": "new_lead",
+          "name": "New Lead",
+          "filter": "{{2.total}} = 0"
+        },
+        {
+          "id": "existing_lead",
+          "name": "Existing Lead",
+          "filter": "{{2.total}} > 0"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "module": "http",
+      "type": "HTTP: Make a Request",
+      "parameters": {
+        "url": "https://api.clearbit.com/v2/enrichment/find",
+        "method": "GET",
+        "query": {
+          "email": "{{1.email}}"
+        }
+      },
+      "connections": [3],
+      "route": "new_lead"
+    },
+    {
+      "id": 5,
+      "module": "tools",
+      "type": "Tools: Set Variables",
+      "parameters": {
+        "variables": [
+          {
+            "name": "lead_score",
+            "value": "{{if(4.employment.role = 'ceo'; 100; if(4.employment.role = 'cto'; 90; 50))}}"
+          },
+          {
+            "name": "priority",
+            "value": "{{if(lead_score >= 80; 'high'; if(lead_score >= 50; 'medium'; 'low'))}}"
+          }
+        ]
+      },
+      "connections": [4]
+    },
+    {
+      "id": 6,
+      "module": "hubspot",
+      "type": "HubSpot: Create a Contact",
+      "parameters": {
+        "email": "{{1.email}}",
+        "firstname": "{{1.firstname}}",
+        "lastname": "{{1.lastname}}",
+        "company": "{{4.company.name}}",
+        "jobtitle": "{{4.employment.title}}",
+        "lead_score": "{{5.lead_score}}",
+        "lead_status": "{{5.priority}}"
+      },
+      "connections": [5]
+    },
+    {
+      "id": 7,
+      "module": "email",
+      "type": "Email: Send an Email",
+      "parameters": {
+        "to": "sales@company.com",
+        "subject": "🔥 Lead nou cu prioritate {{5.priority}}",
+        "body": "Detalii lead:\n- Nume: {{1.firstname}} {{1.lastname}}\n- Email: {{1.email}}\n- Companie: {{4.company.name}}\n- Poziție: {{4.employment.title}}\n- Score: {{5.lead_score}}\n\nLink HubSpot: {{6.url}}"
+      },
+      "connections": [6],
+      "filter": "{{5.priority}} = 'high'"
+    },
+    {
+      "id": 8,
+      "module": "data-store",
+      "type": "Data Store: Add Record",
+      "parameters": {
+        "data_store": "Leads Database",
+        "record": {
+          "email": "{{1.email}}",
+          "first_seen": "{{now}}",
+          "last_interaction": "{{now}}",
+          "interaction_count": 1,
+          "hubspot_id": "{{6.id}}"
+        }
+      },
+      "connections": [6]
+    },
+    {
+      "id": 9,
+      "module": "data-store",
+      "type": "Data Store: Update a Record",
+      "parameters": {
+        "data_store": "Leads Database",
+        "record_id": "{{2.id}}",
+        "values": {
+          "last_interaction": "{{now}}",
+          "interaction_count": "{{2.interaction_count + 1}}"
+        }
+      },
+      "connections": [3],
+      "route": "existing_lead"
+    }
+  ],
+  "use_cases": [
+    "Lead qualification automată",
+    "Enrichment date contacte",
+    "Lead scoring",
+    "Notificări sales team",
+    "Tracking interacțiuni"
+  ],
+  "difficulty": "Avansat",
+  "requirements": [
+    "HubSpot sau alt CRM",
+    "Clearbit API (optional pentru enrichment)",
+    "Data store Make.com"
+  ]
+}
+

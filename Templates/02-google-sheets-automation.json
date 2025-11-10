@@ -1,0 +1,61 @@
+{
+  "name": "Google Sheets Data Processing",
+  "description": "Monitorizează Google Sheets, procesează datele și actualizează rezultatele",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets",
+      "type": "Google Sheets: Watch Rows",
+      "parameters": {
+        "spreadsheet_id": "ID-ul tău",
+        "sheet_name": "Sheet1",
+        "limit": 10
+      }
+    },
+    {
+      "id": 2,
+      "module": "filter",
+      "type": "Filter",
+      "parameters": {
+        "condition": "{{1.status}} = 'pending'"
+      },
+      "connections": [1]
+    },
+    {
+      "id": 3,
+      "module": "http",
+      "type": "HTTP: Make a Request",
+      "parameters": {
+        "url": "https://api.example.com/process",
+        "method": "POST",
+        "body": {
+          "data": "{{2.data}}"
+        }
+      },
+      "connections": [2]
+    },
+    {
+      "id": 4,
+      "module": "google-sheets",
+      "type": "Google Sheets: Update a Row",
+      "parameters": {
+        "spreadsheet_id": "ID-ul tău",
+        "sheet_name": "Sheet1",
+        "row_id": "{{2.row_number}}",
+        "values": {
+          "status": "processed",
+          "result": "{{3.result}}"
+        }
+      },
+      "connections": [3]
+    }
+  ],
+  "use_cases": [
+    "Procesare comenzi",
+    "Actualizare inventory",
+    "Workflow de aprobare",
+    "Raportare automată"
+  ],
+  "difficulty": "Intermediar"
+}
+

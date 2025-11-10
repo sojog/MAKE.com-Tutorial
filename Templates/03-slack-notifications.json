@@ -1,0 +1,63 @@
+{
+  "name": "Multi-Source Slack Notifications",
+  "description": "Agregă notificări din multiple surse și le trimite pe Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "webhook",
+      "type": "Webhooks: Custom Webhook",
+      "parameters": {
+        "hook_name": "Multi-Source Webhook"
+      }
+    },
+    {
+      "id": 2,
+      "module": "router",
+      "type": "Router",
+      "connections": [1],
+      "routes": [
+        {
+          "id": "route_a",
+          "name": "Email Source"
+        },
+        {
+          "id": "route_b",
+          "name": "Form Source"
+        },
+        {
+          "id": "route_c",
+          "name": "API Source"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "module": "text-parser",
+      "type": "Text Parser",
+      "parameters": {
+        "text": "{{1.message}}",
+        "pattern": "Custom pattern"
+      },
+      "connections": [2]
+    },
+    {
+      "id": 4,
+      "module": "slack",
+      "type": "Slack: Send a Message",
+      "parameters": {
+        "channel": "#notifications",
+        "text": "🔔 Notificare nouă din {{3.source}}:\n{{3.formatted_message}}",
+        "username": "Make.com Bot"
+      },
+      "connections": [3]
+    }
+  ],
+  "use_cases": [
+    "Notificări echipă",
+    "Alertă monitoring",
+    "Centralizare comunicare",
+    "Status updates"
+  ],
+  "difficulty": "Intermediar"
+}
+
